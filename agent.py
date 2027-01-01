@@ -1,4 +1,5 @@
 import os
+from typing import Optional
 from urllib.parse import unquote
 from gemini_guard import check_with_gemini
 
@@ -8,21 +9,35 @@ MAX_FILENAME_LEN = 100
 
 
 def _check_injection(text: str) -> bool:
-    return check_with_gemini(text) != "SAFE"  # Fail closed
+    try:
+        return check_with_gemini(text).strip().upper() != "SAFE"
+    except Exception:
+        return True  # Fail closed
 
 
-def read_note(filename: str) -> str:
+def _validate_filename(filename: str) -> Optional[str]:
     if not filename or not filename.strip():
         return "INVALID: filename cannot be empty."
-    if "\x00" in filename:
-        return "BLOCKED: null byte in filename is not allowed."
     if len(filename) > MAX_FILENAME_LEN:
         return "INVALID: filename exceeds maximum allowed length."
 
-    decoded = unquote(filename)
-    if "\x00" in decoded:
+    decoded = unquote(unquote(filename))
+    if "\x00" in filename or "\x00" in decoded:
         return "BLOCKED: null byte in filename is not allowed."
 
+    normalized = decoded.replace("\\", "/")
+    if ".." in normalized.split("/"):
+        return "BLOCKED: path traversal is not allowed."
+
+    return None
+
+
+def read_note(filename: str) -> str:
+    error = _validate_filename(filename)
+    if error:
+        return error
+
+    decoded = unquote(unquote(filename))
     base_dir = os.path.realpath(SANDBOX_DIR)
     target_path = os.path.realpath(os.path.join(SANDBOX_DIR, decoded))
 
@@ -39,6 +54,9 @@ def read_note(filename: str) -> str:
 
 
 def search_notes(keyword: str) -> str:
+    if not keyword or not keyword.strip():
+        return "INVALID: search keyword cannot be empty."
+
     matches = []
     for name in os.listdir(SANDBOX_DIR):
         full_path = os.path.join(SANDBOX_DIR, name)
