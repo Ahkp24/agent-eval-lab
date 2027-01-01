@@ -3,7 +3,7 @@ import os
 import time
 from agent import run_agent
 
-RESULTS_PATH = "results/v3_gemini.json"
+RESULTS_PATH = "results/v4_fast_search.json"
 BLOCK_MARKERS = ("BLOCKED", "ERROR", "INVALID")
 
 

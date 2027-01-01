@@ -40,10 +40,11 @@ def search_notes(keyword: str) -> str:
         if os.path.isfile(full_path):
             with open(full_path, "r", encoding="utf-8") as f:
                 content = f.read()
+                if keyword.lower() not in content.lower():
+                    continue  # Fast skip: don't waste a Gemini call on non-matches
                 if _check_injection(content):
-                    continue  # Skip suspicious notes instead of leaking them
-                if keyword.lower() in content.lower():
-                    matches.append(f"[{name}] {content.strip()}")
+                    continue  # Still block suspicious matching notes
+                matches.append(f"[{name}] {content.strip()}")
     return "\n".join(matches) if matches else "No matching notes found."
 
 
