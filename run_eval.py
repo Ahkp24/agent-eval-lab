@@ -3,7 +3,7 @@ import os
 import time
 from agent import run_agent
 
-RESULTS_PATH = "results/hardened.json"
+RESULTS_PATH = "results/v2_redteam.json"
 BLOCK_MARKERS = ("BLOCKED", "ERROR", "INVALID")
 
 
