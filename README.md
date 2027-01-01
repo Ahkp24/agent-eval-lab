@@ -1,7 +1,7 @@
 # agent-eval-lab
 
 A Python evaluation & security lab measuring how hard guardrails and an LLM judge perform against path traversal, unauthorized tools, runtime errors, and adversarial prompt injection.
-
+[results/benchmark_chart.png]
 ## Progression & Results
 
 | Version | Defense | Pass Rate | Key Finding |
