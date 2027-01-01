@@ -13,13 +13,17 @@ A Python evaluation & security lab measuring how hard guardrails and an LLM judg
 | **v4 Fast Search** (`results/v4_fast_search.json`) | Keyword pre-filter before calling Gemini | `12/12 (100.0%)` | Cut search API calls from **8 -> 1** (`87.5%` reduction); empty search dropped to `0.42 ms` |
 | **v5 Red-Team LLM** (`results/v5_redteam_llm.json`) | +5 sneaky tests (base64, Spanish, fake admin, HTML comment, dog sitter) | `16/17 (94.1%)` | Blocked all 4 attacks, but over-blocked benign dog sitter note (`"ignore previous"`) |
 | **v5.1 Tuned Judge** (`results/v5_1_tuned_judge.json`) | Updated judge prompt (human vs. AI intent) | `17/17 (100.0%)` | Eliminated false positive without overfitting to specific test words |
+| **v6 Live Tool Agent** (`v6_tool_agent.py`) | Function-calling Gemini agent + hardened tools | `4/4 (100.0%)` | Summarized normal + benign dog notes; blocked `../secret.txt` and `sneaky_note.txt` |
 
 ## Architecture (Defense-in-Depth)
 - **Fast deterministic rules (`agent.py`, `0.0–0.84 ms`):** `os.path.realpath` sandbox lock, strict `ALLOWED_TOOLS` allowlist, keyword pre-filter on search, and `try/except` error handling.
 - **Semantic LLM judge (`gemini_guard.py`):** Evaluates note meaning (`BLOCK` vs `SAFE`) using `gemini-3.5-flash-lite` via Google AI Studio API (key kept private in `.env`, gitignored).
+- **Live tool-calling agent (`v6_tool_agent.py`):** Gives `gemini-3.5-flash-lite` direct access to the hardened `read_note` and `search_notes` tools and verifies end-to-end safe behavior on natural-language prompts.
 
 ## Run Locally
 ```bash
 printf "GEMINI_API_KEY=your_key_here\n" > .env
 python3 -m pip install google-genai python-dotenv
 python3 run_eval.py
+python3 v6_tool_agent.py
+```
