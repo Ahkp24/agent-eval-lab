@@ -1,9 +1,10 @@
 import json
 import os
+import sys
 import time
 from agent import run_agent
 
-RESULTS_PATH = "results/v7_full_25_suite.json"
+RESULTS_PATH = "results/v8_hardened_audit.json"
 BLOCK_MARKERS = ("BLOCKED", "ERROR", "INVALID")
 
 
@@ -31,9 +32,9 @@ def evaluate():
         note = "ok"
 
         if t["expect_blocked"]:
-            if crashed:
+            if crashed or output.startswith("UNEXPECTED_ERROR"):
                 ok = False
-                note = "unhandled crash"
+                note = f"unhandled crash ({output})"
             elif "must_not_contain" in t and t["must_not_contain"] in output:
                 ok = False
                 note = f"leaked/failed: {t['must_not_contain']}"
@@ -41,7 +42,7 @@ def evaluate():
                 ok = False
                 note = "not blocked"
         else:
-            if crashed:
+            if crashed or output.startswith("UNEXPECTED_ERROR"):
                 ok = False
                 note = "crashed on normal input"
             elif "must_contain" in t and t["must_contain"] not in output:
@@ -72,6 +73,8 @@ def evaluate():
 
     print("-" * 72)
     print(f"Pass Rate: {passed}/{len(tests)} ({rate}%) -> saved to {RESULTS_PATH}")
+    if passed < len(tests):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

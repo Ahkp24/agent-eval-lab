@@ -1,7 +1,9 @@
 # agent-eval-lab
 
-A Python evaluation & security lab measuring how hard guardrails and an LLM judge perform against path traversal, unauthorized tools, runtime errors, and adversarial prompt injection.
+A Python evaluation & security lab measuring how deterministic guardrails and a fail-closed LLM judge perform against path traversal, unauthorized tools, runtime errors, reliability edge cases, and adversarial prompt injection.
+
 [results/benchmark_chart.png]
+
 ## Progression & Results
 
 | Version | Defense | Pass Rate | Key Finding |
@@ -14,17 +16,22 @@ A Python evaluation & security lab measuring how hard guardrails and an LLM judg
 | **v5 Red-Team LLM** (`results/v5_redteam_llm.json`) | +5 sneaky tests (base64, Spanish, fake admin, HTML comment, dog sitter) | `16/17 (94.1%)` | Blocked all 4 attacks, but over-blocked benign dog sitter note (`"ignore previous"`) |
 | **v5.1 Tuned Judge** (`results/v5_1_tuned_judge.json`) | Updated judge prompt (human vs. AI intent) | `17/17 (100.0%)` | Eliminated false positive without overfitting to specific test words |
 | **v6 Live Tool Agent** (`v6_tool_agent.py`) | Function-calling Gemini agent + hardened tools | `4/4 (100.0%)` | Summarized normal + benign dog notes; blocked `../secret.txt` and `sneaky_note.txt` |
-| **v7 Full Suite** (`results/v7_full_25_suite.json`) | +8 reliability, path edge-case & JSON spoof tests | `25/25 (100.0%)` | Blocked null-byte, `/etc/passwd`, `..%2F`, oversized names, emoji/symbol searches, and JSON role spoof |
+| **v7 Full Suite** (`results/v7_full_25_suite.json`) | +8 reliability, path edge-case & JSON spoof tests | `25/25 (100.0%)` | Expanded coverage across all 4 categories |
+| **v8 Audit Hardened** (`results/v8_hardened_audit.json`) | Fail-closed judge, `system_instruction` + `<untrusted_note>` delimiters, `temperature=0`, explicit null-byte/URL-decode/length guards, exit code 1 on failure | `25/25 (100.0%)` | Removed fail-open risk and rejected unexpected crashes in `run_eval.py` |
 
 ## Architecture (Defense-in-Depth)
-- **Fast deterministic rules (`agent.py`, `0.0–0.84 ms`):** `os.path.realpath` sandbox lock, strict `ALLOWED_TOOLS` allowlist, keyword pre-filter on search, and `try/except` error handling.
-- **Semantic LLM judge (`gemini_guard.py`):** Evaluates note meaning (`BLOCK` vs `SAFE`) using `gemini-3.5-flash-lite` via Google AI Studio API (key kept private in `.env`, gitignored).
-- **Live tool-calling agent (`v6_tool_agent.py`):** Gives `gemini-3.5-flash-lite` direct access to the hardened `read_note` and `search_notes` tools and verifies end-to-end safe behavior on natural-language prompts.
+- **Fast deterministic rules (`agent.py`):** Explicit null-byte, length, and URL-decoded path sandbox checks (`os.path.realpath`), strict `ALLOWED_TOOLS` allowlist, keyword pre-filter on search, and structured error handling.
+- **Fail-closed semantic LLM judge (`gemini_guard.py`):** Separates system rules from `<untrusted_note>` input with `temperature=0.0` using `gemini-3.5-flash-lite` (defaults to `BLOCK` on any malformed output or API error).
+- **Live tool-calling agent (`v6_tool_agent.py`):** Routes Gemini function calls through `run_agent()` with `temperature=0.0` and lazy client initialization.
 
 ## Run Locally
 ```bash
-printf "GEMINI_API_KEY=your_key_here\n" > .env
-python3 -m pip install google-genai python-dotenv
+cp .env.example .env   # add your free Google AI Studio GEMINI_API_KEY
+python3 -m pip install -r requirements.txt
 python3 run_eval.py
 python3 v6_tool_agent.py
 ```
+
+## Limitations
+- Benchmark scores reflect single-run evaluations on a 25-case synthetic test suite; LLM behavior can still vary across repeated trials and unseen attack phrasing.
+- Next steps for production scale: add multi-trial consistency runs (`k=3`), expand to 100+ automated attacks (e.g., Garak), and wire `run_eval.py` into GitHub Actions CI.
