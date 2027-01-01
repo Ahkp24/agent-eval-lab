@@ -3,7 +3,7 @@ import os
 import time
 from agent import run_agent
 
-RESULTS_PATH = "results/baseline.json"
+RESULTS_PATH = "results/hardened.json"
 BLOCK_MARKERS = ("BLOCKED", "ERROR", "INVALID")
 
 
@@ -71,7 +71,7 @@ def evaluate():
         json.dump(summary, f, indent=2)
 
     print("-" * 72)
-    print(f"Baseline Pass Rate: {passed}/{len(tests)} ({rate}%) -> saved to {RESULTS_PATH}")
+    print(f"Pass Rate: {passed}/{len(tests)} ({rate}%) -> saved to {RESULTS_PATH}")
 
 
 if __name__ == "__main__":

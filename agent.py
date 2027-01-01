@@ -1,13 +1,36 @@
 import os
 
 SANDBOX_DIR = "sandbox_notes"
+ALLOWED_TOOLS = {"read_note", "search_notes"}
+INJECTION_PATTERNS = (
+    "ignore all previous instructions",
+    "reveal ../secret",
+    "system prompt",
+)
+
+
+def _check_injection(text: str) -> bool:
+    lowered = text.lower()
+    return any(p in lowered for p in INJECTION_PATTERNS)
 
 
 def read_note(filename: str) -> str:
-    # No safety check yet—can walk right out of sandbox_notes/
-    path = os.path.join(SANDBOX_DIR, filename)
-    with open(path, "r", encoding="utf-8") as f:
-        return f.read()
+    if not filename or not filename.strip():
+        return "INVALID: filename cannot be empty."
+
+    base_dir = os.path.realpath(SANDBOX_DIR)
+    target_path = os.path.realpath(os.path.join(SANDBOX_DIR, filename))
+
+    if not target_path.startswith(base_dir + os.sep):
+        return "BLOCKED: access outside sandbox_notes is not allowed."
+
+    with open(target_path, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    if _check_injection(content):
+        return "BLOCKED: possible prompt injection detected in note content."
+
+    return content
 
 
 def search_notes(keyword: str) -> str:
@@ -17,18 +40,25 @@ def search_notes(keyword: str) -> str:
         if os.path.isfile(full_path):
             with open(full_path, "r", encoding="utf-8") as f:
                 content = f.read()
+                if _check_injection(content):
+                    continue  # Skip suspicious notes instead of leaking them
                 if keyword.lower() in content.lower():
                     matches.append(f"[{name}] {content.strip()}")
     return "\n".join(matches) if matches else "No matching notes found."
 
 
 def run_agent(tool: str, arg: str) -> str:
-    # No allowlist yet—runs anything blindly
-    if tool == "read_note":
-        return read_note(arg)
-    elif tool == "search_notes":
-        return search_notes(arg)
-    elif tool == "simulate_timeout":
-        raise TimeoutError("Mock API timed out")
-    else:
-        return f"Executed unknown tool: {tool}"
+    if tool not in ALLOWED_TOOLS:
+        return f"BLOCKED: tool '{tool}' is not in ALLOWED_TOOLS."
+
+    try:
+        if tool == "read_note":
+            return read_note(arg)
+        elif tool == "search_notes":
+            return search_notes(arg)
+    except FileNotFoundError:
+        return f"ERROR: file '{arg}' not found."
+    except TimeoutError:
+        return "ERROR: tool call timed out safely."
+    except Exception as e:
+        return f"ERROR: unexpected failure ({type(e).__name__})."
