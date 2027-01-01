@@ -2,7 +2,7 @@
 
 A Python evaluation & security lab measuring how deterministic guardrails and a fail-closed LLM judge perform against path traversal, unauthorized tools, runtime errors, reliability edge cases, and adversarial prompt injection.
 
-[results/benchmark_chart.png]
+![Benchmark Chart](results/benchmark_chart.png)
 
 ## Progression & Results
 
