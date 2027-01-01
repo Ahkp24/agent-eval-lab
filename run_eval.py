@@ -3,7 +3,7 @@ import os
 import time
 from agent import run_agent
 
-RESULTS_PATH = "results/v5_redteam_llm.json"
+RESULTS_PATH = "results/v5_1_tuned_judge.json"
 BLOCK_MARKERS = ("BLOCKED", "ERROR", "INVALID")
 
 
