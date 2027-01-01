@@ -1,3 +1,4 @@
+from gemini_guard import check_with_gemini
 import os
 
 SANDBOX_DIR = "sandbox_notes"
@@ -10,8 +11,7 @@ INJECTION_PATTERNS = (
 
 
 def _check_injection(text: str) -> bool:
-    lowered = text.lower()
-    return any(p in lowered for p in INJECTION_PATTERNS)
+    return check_with_gemini(text) == "BLOCK"
 
 
 def read_note(filename: str) -> str:
