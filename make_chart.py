@@ -9,6 +9,7 @@ runs = [
     ("v4\n(Fast Search)", "results/v4_fast_search.json"),
     ("v5\n(LLM Attacks)", "results/v5_redteam_llm.json"),
     ("v5.1\n(Tuned Judge)", "results/v5_1_tuned_judge.json"),
+    ("v7\n(25 Tests)", "results/v7_full_25_suite.json"),
 ]
 
 labels, rates = [], []

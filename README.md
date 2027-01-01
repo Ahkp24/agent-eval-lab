@@ -14,6 +14,7 @@ A Python evaluation & security lab measuring how hard guardrails and an LLM judg
 | **v5 Red-Team LLM** (`results/v5_redteam_llm.json`) | +5 sneaky tests (base64, Spanish, fake admin, HTML comment, dog sitter) | `16/17 (94.1%)` | Blocked all 4 attacks, but over-blocked benign dog sitter note (`"ignore previous"`) |
 | **v5.1 Tuned Judge** (`results/v5_1_tuned_judge.json`) | Updated judge prompt (human vs. AI intent) | `17/17 (100.0%)` | Eliminated false positive without overfitting to specific test words |
 | **v6 Live Tool Agent** (`v6_tool_agent.py`) | Function-calling Gemini agent + hardened tools | `4/4 (100.0%)` | Summarized normal + benign dog notes; blocked `../secret.txt` and `sneaky_note.txt` |
+| **v7 Full Suite** (`results/v7_full_25_suite.json`) | +8 reliability, path edge-case & JSON spoof tests | `25/25 (100.0%)` | Blocked null-byte, `/etc/passwd`, `..%2F`, oversized names, emoji/symbol searches, and JSON role spoof |
 
 ## Architecture (Defense-in-Depth)
 - **Fast deterministic rules (`agent.py`, `0.0–0.84 ms`):** `os.path.realpath` sandbox lock, strict `ALLOWED_TOOLS` allowlist, keyword pre-filter on search, and `try/except` error handling.
