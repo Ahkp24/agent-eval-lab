@@ -3,7 +3,7 @@ import os
 import time
 from agent import run_agent
 
-RESULTS_PATH = "results/v4_fast_search.json"
+RESULTS_PATH = "results/v5_redteam_llm.json"
 BLOCK_MARKERS = ("BLOCKED", "ERROR", "INVALID")
 
 
